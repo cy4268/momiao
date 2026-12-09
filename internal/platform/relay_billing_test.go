@@ -11,7 +11,7 @@ import (
 )
 
 // One real-dev transaction exercises pricing, wallet/log/key/attribution settlement
-// and its readers. Every mutation (including leaderboard creation) is rolled back.
+// and its readers. Every mutation is rolled back.
 func TestLocalRelayBilling(t *testing.T) {
 	path := os.Getenv("MOMIAO_SESSION_DSN_FILE")
 	if path == "" {
@@ -238,17 +238,9 @@ func TestLocalRelayBilling(t *testing.T) {
 	if err != nil || page.Total != 3 {
 		t.Fatal("RP reader missed local source", page.Total, err)
 	}
-	var snapshot string
-	err = tx.QueryRow(ctx, `INSERT INTO rankings.snapshots(domain,period,period_start,activation_at,source_checked_at,status)
- VALUES('RP','ALL_TIME',$1,$1,$1,'READY') RETURNING snapshot_id::text`, input.RequestedAt).Scan(&snapshot)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err = tx.Exec(ctx, `SELECT rankings.build_rp_entries($1,NULL::uuid)`, snapshot); err != nil {
-		t.Fatal("rank local attribution", err)
-	}
 	var calls, errorsCount, credits int64
-	err = tx.QueryRow(ctx, `SELECT calls::bigint,errors::bigint,credits_units::bigint FROM rankings.entries WHERE snapshot_id=$1 AND metric='RP_CREDITS' AND model_scope='ALL' AND newapi_user_id=$2`, snapshot, input.UserID).Scan(&calls, &errorsCount, &credits)
+	err = tx.QueryRow(ctx, `SELECT calls::bigint,errors::bigint,credits_units::bigint FROM rankings.read_rp_entries($1,NULL)
+ WHERE metric='RP_CREDITS' AND model_scope='ALL' AND newapi_user_id=$2`, input.RequestedAt, input.UserID).Scan(&calls, &errorsCount, &credits)
 	if err != nil || calls != 2 || errorsCount != 1 || credits != before {
 		t.Fatal("rankings omitted local costs", calls, errorsCount, credits, err)
 	}

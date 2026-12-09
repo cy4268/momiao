@@ -387,20 +387,11 @@ func (s *GamblerCampaignService) verifyReset(ctx context.Context, tx pgx.Tx, c g
 	return nil
 }
 
-// Publication is retried after the existing rankings maintenance gate opens.
-// The durable public pointer resolves a lost Build/COMMIT response; no second
-// campaign snapshot is built when that pointer is already newer than activation.
-func (s *GamblerCampaignService) RefreshRankings(ctx context.Context, build func(context.Context) (string, error)) (changed bool, err error) {
-	if s == nil || build == nil {
+func (s *GamblerCampaignService) RefreshRankings(ctx context.Context, refresh func(context.Context) (string, error)) (changed bool, err error) {
+	if s == nil || refresh == nil {
 		return false, ErrOpsUnavailable
 	}
 	err = s.store.WithTx(ctx, func(tx pgx.Tx) error {
-		if e := RequireNoMaintenance(ctx, tx, "RANKINGS_PUBLISHING"); e != nil {
-			if errors.Is(e, ErrMaintenanceActive) {
-				return nil
-			}
-			return e
-		}
 		if e := lockIdentity(ctx, tx, "gambler-campaign", GamblerCampaignID); e != nil {
 			return e
 		}
@@ -411,32 +402,14 @@ func (s *GamblerCampaignService) RefreshRankings(ctx context.Context, build func
 		if c.Phase != "COMPLETED" || c.PolicyActivatedAt == nil || c.RankingsPublishedAt != nil {
 			return nil
 		}
-		published := func() (bool, error) {
-			var ready bool
-			e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM rankings.published_pointers p JOIN rankings.snapshots s USING(snapshot_id) WHERE p.domain='ASSETS' AND p.metric='TOTAL_ASSETS' AND p.period='CURRENT' AND s.status='READY' AND s.source_checked_at>=$1)`, c.PolicyActivatedAt).Scan(&ready)
-			return ready, e
-		}
-		ready, e := published()
-		if e != nil {
+		if _, e = refresh(ctx); e != nil {
 			return e
-		}
-		if !ready {
-			if _, e = build(ctx); e != nil {
-				return e
-			}
-			ready, e = published()
-			if e != nil {
-				return e
-			}
-			if !ready {
-				return ErrGamblerBlocked
-			}
 		}
 		_, e = tx.Exec(ctx, `UPDATE economy.gambler_campaigns SET rankings_published_at=clock_timestamp(),version=version+1,updated_at=clock_timestamp() WHERE campaign_id=$1`, c.ID)
 		changed = e == nil
 		return e
 	})
-	return changed, err
+	return changed && err == nil, err
 }
 func gamblerCohortHash(ctx context.Context, tx pgx.Tx, id string, reset bool) (string, error) {
 	var ids string

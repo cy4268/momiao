@@ -42,7 +42,6 @@ func run(ctx context.Context, cfg config, logger *log.Logger) error {
 	}
 	var sessionRedis *redis.Client
 	var runtimeStore *platform.Store
-	var campaign *platform.GamblerCampaignService
 	if cfg.Session.Enabled {
 		client, err := openSessionRedis(ctx, cfg.Session.RedisConfigFile)
 		if err != nil {
@@ -152,26 +151,29 @@ func run(ctx context.Context, cfg config, logger *log.Logger) error {
 			defer func() { cancel(); <-done }()
 		}
 		cfg.rankings = rankings.NewService(store, rankings.Options{
-			Assets: rankingAssets,
+			Assets:         rankingAssets,
 			ActivationTime: cfg.RankingActivationTime,
 		})
-		if !cfg.RankingActivationTime.IsZero() {
-			rankingCtx, stopRankings := context.WithCancel(ctx)
-			rankingDone := make(chan struct{})
-			go func() { defer close(rankingDone); cfg.rankings.Run(rankingCtx) }()
-			defer func() { stopRankings(); <-rankingDone }()
-		}
 		if cfg.OpsEnvironment != "" {
-			campaign=platform.NewGamblerCampaignService(store,cfg.OpsEnvironment)
-		backgroundCtx, stopBackground := context.WithCancel(ctx)
-		backgroundDone := make(chan struct{})
-		backgroundHealth := &opsBackgroundHealth{}
-		cfg.readiness["ops_background_worker"] = backgroundHealth.check
-		go func() { defer close(backgroundDone); runOpsBackgroundWorker(backgroundCtx, backgroundHealth,func(work context.Context)(bool,error){
-                more,e:=campaign.RunBatch(work,platform.GamblerCampaignID,1);if e!=nil||more{return more,e}
-                return campaign.RefreshRankings(work,func(c context.Context)(string,error){return cfg.rankings.Build(c,"ASSETS","CURRENT","")})
-            }) }()
-		defer func() { stopBackground(); <-backgroundDone }()
+			campaign := platform.NewGamblerCampaignService(store, cfg.OpsEnvironment)
+			backgroundCtx, stopBackground := context.WithCancel(ctx)
+			backgroundDone := make(chan struct{})
+			backgroundHealth := &opsBackgroundHealth{}
+			cfg.readiness["ops_background_worker"] = backgroundHealth.check
+			go func() {
+				defer close(backgroundDone)
+				runOpsBackgroundWorker(backgroundCtx, backgroundHealth, func(work context.Context) (bool, error) {
+					more, err := campaign.RunBatch(work, platform.GamblerCampaignID, 1)
+					if err != nil || more {
+						return more, err
+					}
+					return campaign.RefreshRankings(work, func(context.Context) (string, error) {
+						cfg.rankings.Flush()
+						return "", nil
+					})
+				})
+			}()
+			defer func() { stopBackground(); <-backgroundDone }()
 		}
 	}
 	if cfg.Poker.Enabled && cfg.PokerRemoteSocket != "" {

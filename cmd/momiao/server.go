@@ -279,7 +279,7 @@ func serveOpsRoute(cfg config, w http.ResponseWriter, r *http.Request) {
  }
 
  if opsRankingsRoute(r.URL.Path) {
-  domainHandler(cfg,newOpsRankingsHandler(cfg.rankings)).ServeHTTP(w,r)
+  domainHandler(cfg,newOpsRankingsHandler(cfg.rankings,cfg.relay)).ServeHTTP(w,r)
   return
  }
 

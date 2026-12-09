@@ -36,6 +36,8 @@ REVOKE ALL ON poker.chat_moderation_events,poker.admin_operations
  FROM PUBLIC,:"platform_runtime_role",:"poker_runtime_role",:"history_reader_role",:"history_worker_role";
 GRANT SELECT,INSERT ON poker.chat_moderation_events,poker.admin_operations TO :"poker_runtime_role";
 
+SELECT pg_catalog.to_regclass('rankings.snapshots') IS NOT NULL AS rankings_snapshots_present \gset
+\if :rankings_snapshots_present
 REVOKE ALL ON rankings.published_pointers,rankings.publication_events,rankings.rebuild_jobs
  FROM PUBLIC,:"platform_runtime_role",:"poker_runtime_role",:"history_reader_role",:"history_worker_role";
 GRANT SELECT,INSERT ON rankings.publication_events,rankings.rebuild_jobs TO :"platform_runtime_role";
@@ -43,6 +45,7 @@ GRANT SELECT,INSERT ON rankings.published_pointers TO :"platform_runtime_role";
 GRANT UPDATE(aggregate_hash) ON rankings.snapshots TO :"platform_runtime_role";
 GRANT UPDATE(snapshot_id,version,published_at) ON rankings.published_pointers TO :"platform_runtime_role";
 GRANT UPDATE(status,shadow_snapshot_id,attempts,failure_code,updated_at) ON rankings.rebuild_jobs TO :"platform_runtime_role";
+\endif
 
 -- Existing 0010 grants already cover direct-play runtime reads. Operations add
 -- only the columns needed by the typed registry/config lifecycle.

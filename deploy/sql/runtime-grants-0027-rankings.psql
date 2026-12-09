@@ -1,4 +1,4 @@
--- Public snapshots are aggregated by the portal; no raw Poker/History grant.
+-- Historical snapshot grants for migrations 0027 through 0067.
 \set ON_ERROR_STOP on
 \if :{?apply_grants}
 \else
@@ -7,6 +7,8 @@
 \if :apply_grants
 BEGIN;
 SET LOCAL ROLE :"schema_owner";
+SELECT pg_catalog.to_regclass('rankings.snapshots') IS NOT NULL AS rankings_snapshots_present \gset
+\if :rankings_snapshots_present
 SELECT current_database()=:'database_name'
  AND (SELECT datdba FROM pg_catalog.pg_database WHERE datname=current_database())=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=current_user)
  AND current_user=:'schema_owner'
@@ -29,6 +31,7 @@ REVOKE ALL ON ALL FUNCTIONS IN SCHEMA rankings FROM PUBLIC, :"platform_runtime_r
 GRANT USAGE ON SCHEMA rankings TO :"platform_runtime_role";
 GRANT SELECT,INSERT ON rankings.snapshots,rankings.entries TO :"platform_runtime_role";
 GRANT EXECUTE ON FUNCTION rankings.build_game_entries(uuid),rankings.build_rp_entries(uuid,uuid) TO :"platform_runtime_role";
+\endif
 COMMIT;
 \else
  \echo 'No grants applied; supply reviewed roles and apply_grants=true.'

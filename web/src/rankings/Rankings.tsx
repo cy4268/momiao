@@ -57,7 +57,6 @@ export function Rankings({client}:{client:ApiClient}) {
     const main=useRef<HTMLElement>(null);
     useEffect(()=>{document.title='排行榜 · Chaldea';main.current?.focus()},[]);
     useEffect(()=>{setModelDraft(model)},[model]);
-    // Poll the published snapshot; this GET never triggers aggregation or publication.
     useEffect(()=>{const timer=setInterval(()=>setRefresh(value=>value+1),60000);return()=>clearInterval(timer)},[]);
     const query=new URLSearchParams({metric,period,page:String(page)});if(model)query.set('model',model);if(date)query.set('date',date);
     const serialized=query.toString(),generation=client.getSessionGeneration();
@@ -73,18 +72,18 @@ export function Rankings({client}:{client:ApiClient}) {
       <main ref={main} tabIndex={-1} id="ranking-content" className={'ranking-main'+(rp?' ranking-rp':'')}>
         <img className="ranking-background" src={assetUrl(art.background.src)} srcSet={assetSrcSet(art.background)} sizes="100vw" width={art.background.width} height={art.background.height} alt="梅塔特隆·贞德，第二再临形态，戴着耳机倚坐在龙骨游戏座椅上" fetchPriority="high"/>
         <div className="ranking-body">
-          <header className="ranking-heading"><p className="eyebrow">RANKINGS</p><h1>迦勒底排行榜</h1><p>每小时更新 · 公开榜单</p></header>
+          <header className="ranking-heading"><p className="eyebrow">RANKINGS</p><h1>迦勒底排行榜</h1><p>实时统计 · 公开榜单</p></header>
           <nav className="ranking-domains" aria-label="排行类别"><button aria-pressed={!rp} onClick={()=>change({metric:'TOTAL_ASSETS',period:'CURRENT',date:'',model:''})}>资产与游戏</button><button aria-pressed={rp} onClick={()=>change({metric:'RP_CALLS',period:'DAY',date:'',model:''})}>调用统计</button></nav>
           <nav className="ranking-metrics" aria-label="排行指标">{Object.entries(labels).filter(([key])=>key.startsWith('RP_')===rp).map(([key,label])=><button key={key} aria-pressed={metric===key} onClick={()=>chooseMetric(key)}>{label}</button>)}</nav>
           <section className="ranking-board" aria-label="榜单内容">
             <div className="ranking-filters">
               {metric==='TOTAL_ASSETS'?<span className="ranking-current">当前资产</span>:<><label>周期<select value={period} onChange={event=>change({period:event.target.value,date:''})}><option value="DAY">日榜</option><option value="WEEK">周榜</option><option value="ALL_TIME">全部时间</option></select></label>{period!=='ALL_TIME'&&<label>历史周期<select value={date} onChange={event=>change({date:event.target.value})}><option value="">当前周期</option>{data?.historical_periods.map(value=><option key={value} value={value}>{value}</option>)}</select></label>}</>}
-              <div className="ranking-update"><span>{data?.last_updated?<><span>更新时间 </span><time dateTime={data.last_updated}>{new Date(data.last_updated).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}</time><span> · UTC+8</span></>:'等待已发布快照'}</span><button className="ranking-refresh" aria-label="刷新排行" title="读取最新已发布榜单" onClick={()=>{result.reload();mine.reload()}} disabled={result.loading}>刷新</button></div>
+              <div className="ranking-update"><span>{data?.last_updated?<><span>更新时间 </span><time dateTime={data.last_updated}>{new Date(data.last_updated).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}</time><span> · UTC+8</span></>:'暂无更新时间'}</span><button className="ranking-refresh" aria-label="刷新排行" title="读取榜单" onClick={()=>{result.reload();mine.reload()}} disabled={result.loading}>刷新</button></div>
               {rp&&<form onSubmit={event=>{event.preventDefault();change({model:modelDraft.trim()})}}><label>筛选模型 ID<input value={modelDraft} maxLength={256} onChange={event=>setModelDraft(event.target.value)} placeholder="全部模型"/></label><button type="submit">应用</button>{model&&<button type="button" onClick={()=>{setModelDraft('');change({model:''})}}>清除</button>}</form>}
             </div>
             <div className="ranking-scroll" tabIndex={0} role="region" aria-label={labels[metric]+'排行'} aria-busy={result.loading}>
               {result.loading?<p role="status">正在读取排行…</p>:result.error?<Alert>{result.error}</Alert>:data?.state==='UNAVAILABLE'?<Empty title="排行暂未开放或数据尚未就绪">排行数据准备完成后会在这里显示，请稍后刷新。</Empty>:data&&<>
-                {data.state==='STALE'&&<Alert>数据更新暂有延迟，以下保留上次快照，请留意更新时间。</Alert>}
+                {data.state==='STALE'&&<Alert>数据更新暂有延迟，以下为上次统计结果，请留意更新时间。</Alert>}
                 {data.items.length===0?<Empty title="当前筛选暂无上榜记录">试试其他指标、周期或模型。指标为零的用户不进入对应榜单。</Empty>:<table><thead><tr><th scope="col">排名</th><th scope="col">御主</th><th scope="col">{labels[metric]}<small>{unit}</small></th>{rp&&<><th scope="col">错误率 / 总请求</th><th scope="col">实际消耗<small>Credit</small></th><th scope="col">模型分布</th></>}</tr></thead><tbody>{data.items.map((row,index)=><tr key={index}>
                   <td className="ranking-position"><span className={'ranking-rank'+(['1','2','3'].includes(row.rank)?' ranking-medal rank-'+row.rank:'')}>{['1','2','3'].includes(row.rank)&&<img src={assetUrl(art.medallion.src)} width={44} height={44} alt=""/>}<span>{row.rank}</span></span></td>
                   <th scope="row" className="ranking-master"><span className="ranking-owner">{row.display_name}{row.badges?.map(badge=><PersonalMedal key={badge.code} badge={badge}/>)}</span></th><td className="ranking-value" data-label={labels[metric]}>{valueText(metric,row.value)}</td>{rp&&<><td data-label="错误率 / 总请求">{errorRate(row)}<small>{count((BigInt(row.calls)+BigInt(row.errors)).toString())} 次请求</small></td><td data-label="实际消耗 · Credit">{credits(row.credits_units)}</td><td className="ranking-models" data-label="模型分布"><Models row={row} metric={metric}/></td></>}
@@ -96,7 +95,7 @@ export function Rankings({client}:{client:ApiClient}) {
           </section>
         </div>
         <p className="ranking-character-label" aria-hidden="true">METATRON JEANNE<small>CHALDEA / NIGHT LOUNGE</small></p>
-        {info&&<Modal title="统计口径" onClose={()=>setInfo(false)}><p>榜单由服务端每小时生成并发布。页面自动读取已发布快照，手动刷新也只读取，不会触发重新计算。</p><p>日期按 Asia/Shanghai（UTC+8）划分；周榜从周一开始。更新时间来自数据源核验时间，更新延迟时保留上次快照并明确标识。</p><p>{rp?'按请求发生时的 RP 用途归类，使用最终结算值。同一逻辑请求的渠道重试不重复计数。':metric==='TOTAL_ASSETS'?'当前资产的 Credit 等值快照，包含 API 额度、娱乐筹码及尚属本人的德州与处理中资产。':'仅统计正式结算的游戏结果；德州在牌桌会话完成离桌结算后计入。'}</p><p>指标为零的用户不进入对应榜单，相同指标值并列排名。公开榜单只展示御主显示名及聚合统计；个人名次仅供本人登录后查看。</p></Modal>}
+        {info&&<Modal title="统计口径" onClose={()=>setInfo(false)}><p>榜单按源数据实时聚合，服务端短时缓存 30 秒。</p><p>日期按 Asia/Shanghai（UTC+8）划分；周榜从周一开始。更新时间为服务端上次聚合时间。</p><p>{rp?'按请求发生时的 RP 用途归类，使用最终结算值。同一逻辑请求的渠道重试不重复计数。':metric==='TOTAL_ASSETS'?'当前资产的 Credit 等值，包含 API 额度、娱乐筹码及尚属本人的德州与处理中资产。':'仅统计正式结算的游戏结果；德州在牌桌会话完成离桌结算后计入。'}</p><p>指标为零的用户不进入对应榜单，相同指标值并列排名。公开榜单只展示御主显示名及聚合统计；个人名次仅供本人登录后查看。</p></Modal>}
       </main>
       <footer className="ranking-site-footer"><span>CHALDEA / PUBLIC RANKINGS</span><Link to="/entertainment">返回娱乐大厅</Link></footer>
     </div>;

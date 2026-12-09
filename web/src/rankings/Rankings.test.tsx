@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 import { fixtureClient } from '../m1-test-fixtures';
 import { Rankings } from './Rankings';
 
-it('keeps the public hourly leaderboard, exact values, filters and private own-rank journey', async () => {
+it('keeps the public live leaderboard, exact values, filters and private own-rank journey', async () => {
   const row = {badges:[{code:'gambler-ruler-202609',name:'赌怪',icon_path:'ui/badges/gambler-ruler.e0c69ec268a86ee0.png',description:'纪念资产调整前总资产超过十亿的御主'}],rank:'1',display_name:'星海',avatar_id:'system-default',value:'9007199254740993',calls:'9',errors:'1',credits_units:'500000',models:[{model_id:'sample/model',display_name:'示例模型',calls:'9',errors:'1',credits_units:'500000'}]};
   let state = 'READY';
   const {client,fetcher} = fixtureClient(path => {
@@ -26,12 +26,12 @@ it('keeps the public hourly leaderboard, exact values, filters and private own-r
   expect(medal).toHaveFocus();
   expect(screen.getByRole('heading',{name:'迦勒底排行榜'})).toBeInTheDocument();
   expect(within(screen.getByRole('navigation',{name:'主导航'})).getAllByRole('link').map(link=>link.getAttribute('href'))).toEqual(['/','/models','/entertainment','/rankings','/announcements']);
-  expect(screen.getByText('每小时更新 · 公开榜单')).toBeInTheDocument();
+  expect(screen.getByText('实时统计 · 公开榜单')).toBeInTheDocument();
   expect(screen.getByText('18,014,398,509.481986')).toBeInTheDocument();
   expect(fetcher.mock.calls.some(([path])=>path.startsWith('/api/v1/rankings/me'))).toBe(false);
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'统计口径'}));
-  expect(screen.getByRole('dialog',{name:'统计口径'})).toHaveTextContent('每小时');
+  expect(screen.getByRole('dialog',{name:'统计口径'})).toHaveTextContent('榜单按源数据实时聚合，服务端短时缓存 30 秒。');
   fireEvent.click(screen.getByRole('button',{name:'关闭对话框'}));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'下一页'}));

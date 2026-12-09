@@ -3,6 +3,7 @@ package rankings
 import (
 	"context"
 	"errors"
+	"sync"
 	"time"
 
 	"github.com/cy4268/momiao/internal/platform"
@@ -19,6 +20,10 @@ type Service struct {
 	store      *platform.Store
 	activation time.Time
 	assets     AssetReader
+
+	mu      sync.RWMutex
+	cache   map[string]*cachedSlice
+	loading map[string]*sliceLoad
 }
 type Options struct {
 	ActivationTime time.Time
@@ -28,7 +33,7 @@ type Options struct {
 // Zero activation deliberately keeps public aggregation off. No historical log
 // inference or deployment timestamp is substituted for the cutover decision.
 func NewService(store *platform.Store, options Options) *Service {
-	return &Service{store: store, activation: options.ActivationTime.UTC(), assets: options.Assets}
+	return &Service{store: store, activation: options.ActivationTime.UTC(), assets: options.Assets, cache: make(map[string]*cachedSlice), loading: make(map[string]*sliceLoad)}
 }
 
 type Query struct {
@@ -57,20 +62,21 @@ func (q Query) valid() bool {
 	return q.Period == "DAY" || q.Period == "WEEK" || q.Period == "ALL_TIME" && q.Date == ""
 }
 
+var rankingZone = time.FixedZone("Asia/Shanghai", 8*60*60)
+
 func periodBounds(period, date string, now, activation time.Time) (time.Time, *time.Time, error) {
-	zone := time.FixedZone("Asia/Shanghai", 8*60*60)
 	if period == "ALL_TIME" || period == "CURRENT" {
 		return activation, nil, nil
 	}
-	anchor := now.In(zone)
+	anchor := now.In(rankingZone)
 	if date != "" {
 		var err error
-		anchor, err = time.ParseInLocation("2006-01-02", date, zone)
+		anchor, err = time.ParseInLocation("2006-01-02", date, rankingZone)
 		if err != nil {
 			return time.Time{}, nil, ErrQuery
 		}
 	}
-	start := time.Date(anchor.Year(), anchor.Month(), anchor.Day(), 0, 0, 0, 0, zone)
+	start := time.Date(anchor.Year(), anchor.Month(), anchor.Day(), 0, 0, 0, 0, rankingZone)
 	days := 1
 	if period == "WEEK" {
 		start = start.AddDate(0, 0, -(int(start.Weekday())+6)%7)

@@ -1,0 +1,9 @@
+\set ON_ERROR_STOP on
+BEGIN;
+SET LOCAL ROLE :"schema_owner";
+GRANT USAGE ON SCHEMA rankings TO :"platform_runtime_role";
+GRANT EXECUTE ON FUNCTION
+ rankings.read_game_entries(timestamptz, timestamptz),
+ rankings.read_rp_entries(timestamptz, timestamptz)
+TO :"platform_runtime_role";
+COMMIT;

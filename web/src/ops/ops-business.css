@@ -7,13 +7,12 @@
 }
 .ops-workbench :is(.ops-business-list, .ops-business-detail, .ops-business-service,
   .ops-business-sessions, .ops-business-ledger, .ops-business-transfers,
-  .ops-business-claims, .ops-business-aggregation, .ops-business-jobs,
+  .ops-business-claims,
   .ops-business-record-search, .ops-business-record-detail) {
   min-width: 0;
 }
 .ops-workbench :is(.ops-business-game-overview, .ops-business-poker-top,
-  .ops-business-poker-chat-grid, .ops-business-account-grid,
-  .ops-business-snapshot-grid) > * {
+  .ops-business-poker-chat-grid, .ops-business-account-grid) > * {
   min-width: 0;
 }
 .ops-workbench .ops-business-game-overview,
@@ -159,8 +158,7 @@
   flex: 0 1 280px;
 }
 .ops-workbench .ops-business-account-grid > .panel,
-.ops-workbench .ops-business-policy-grid > .panel + .panel,
-.ops-workbench .ops-business-snapshot-grid > .panel + .panel {
+.ops-workbench .ops-business-policy-grid > .panel + .panel {
   margin-top: 0;
 }
 .ops-workbench .ops-business-adjustment {
@@ -231,20 +229,6 @@
 .ops-workbench .ops-business-retry-reason textarea {
   width: min(100%, 640px);
 }
-.ops-workbench .ops-business-rebuild {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(214, 189, 136, .32);
-}
-.ops-workbench .ops-business-snapshot-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 14px;
-}
-.ops-workbench .ops-business-snapshot-grid .table-wrap {
-  overflow-x: auto;
-}
 .ops-workbench .ops-business-record-search .history-records {
   margin-top: 10px;
 }
@@ -282,14 +266,8 @@
   margin-top: 14px;
 }
 .ops-workbench :is(.ops-business-list, .ops-business-sessions, .ops-business-ledger,
-  .ops-business-transfers, .ops-business-claims, .ops-business-aggregation,
-  .ops-business-jobs) td button {
+  .ops-business-transfers, .ops-business-claims) td button {
   text-align: left;
-}
-@media (max-width: 1420px) {
-  .ops-workbench .ops-business-snapshot-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 @media (max-width: 1180px) {
   .ops-workbench .ops-business-game-overview,

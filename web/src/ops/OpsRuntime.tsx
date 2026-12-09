@@ -9,8 +9,8 @@ type Summary={kind:string;pending_count:string;attention_count:string;due_count:
 type Job={kind:string;job_id:string;target_id:string;state:string;pending:boolean;attention:boolean;run_at:string|null;updated_at:string;legacy:boolean};
 type JobsPage={summary:Summary[];items:Job[];total:number;page:number;page_size:number};
 type Health={snapshot:{ready:boolean;checked_at:string;components:{name:string;state:string}[]};observed_at:string;stale_after:string;stale:boolean};
-const jobNames:Record<string,string>={ANNOUNCEMENTS:'公告定时发布与到期',GAME_ROUNDS:'游戏回合恢复',REGISTRATION_GRANTS:'注册奖励',KEY_PURPOSE_SYNC:'密钥用途同步（旧）',QUOTA_TRANSFERS:'额度转账（旧）',MAINTENANCE:'维护窗口（旧）',OPS_REMOTE:'Poker 运营操作（旧）',RANKING_REBUILDS:'排行榜影子重建'};
-const destinations:Record<string,string>={ANNOUNCEMENTS:'/ops/announcements',GAME_ROUNDS:'/ops/games',REGISTRATION_GRANTS:'/ops/rewards',KEY_PURPOSE_SYNC:'/ops/economy',QUOTA_TRANSFERS:'/ops/economy',MAINTENANCE:'/ops/maintenance',OPS_REMOTE:'/ops/poker',RANKING_REBUILDS:'/ops/rankings'};
+const jobNames:Record<string,string>={ANNOUNCEMENTS:'公告定时发布与到期',GAME_ROUNDS:'游戏回合恢复',REGISTRATION_GRANTS:'注册奖励',KEY_PURPOSE_SYNC:'密钥用途同步（旧）',QUOTA_TRANSFERS:'额度转账（旧）',MAINTENANCE:'维护窗口（旧）',OPS_REMOTE:'Poker 运营操作（旧）'};
+const destinations:Record<string,string>={ANNOUNCEMENTS:'/ops/announcements',GAME_ROUNDS:'/ops/games',REGISTRATION_GRANTS:'/ops/rewards',KEY_PURPOSE_SYNC:'/ops/economy',QUOTA_TRANSFERS:'/ops/economy',MAINTENANCE:'/ops/maintenance',OPS_REMOTE:'/ops/poker'};
 const states:Record<string,string>={PENDING:'待执行',RUNNING:'执行中',DISPATCHING:'派发中',RETRY:'等待重试',RECOVERING:'恢复中',NEEDS_REVIEW:'待核对',REJECTED:'已拒绝',FAILED:'失败'};
 const componentNames:Record<string,string>={web:'页面资源',native:'Native 服务',native_auth_web:'Native 登录服务',session_database:'会话数据库',session_cache:'会话缓存',platform_database:'平台数据库',history_reader:'历史记录查询',history_worker_database:'历史归档数据库',history_poker_reader:'Poker 历史来源',request_attribution:'请求归因同步',maintenance_worker:'维护执行器',ops_remote_worker:'远程运营执行器',poker_process:'Poker 进程',poker_database:'Poker 数据库',poker_auth_database:'Poker 身份只读库',poker_cache:'Poker 票据缓存'};
 

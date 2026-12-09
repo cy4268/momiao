@@ -531,48 +531,50 @@ func TestCatalogHTTPProtectedWrites(t *testing.T) {
 		})
 
 		t.Run("rankings", func(t *testing.T) {
-			w := request(admin, "GET", "/api/v1/ops/rankings", "", false)
-			if w.Code != 200 {
-				t.Fatal("local rankings", w.Code, w.Body.String())
+			const path = "/api/v1/ops/rankings"
+			if w := request(admin, "GET", "/api/v1/rankings?metric=GAME_PROFIT&period=ALL_TIME", "", false); w.Code != 200 || !strings.Contains(w.Body.String(), `"state":"READY"`) {
+				t.Fatal("warm rankings cache", w.Code, w.Body.String())
 			}
-
-			if w := request(admin, "GET", "/api/v1/ops/rankings?domain=GAMES&page=2&from=2026-09-01T00:00:00Z&to=2026-10-14T00:00:00Z", "", false); w.Code != 200 || !strings.Contains(w.Body.String(), `"page":2`) {
-				t.Fatal("rankings paging", w.Code, w.Body.String())
-			}
-			for _, query := range []string{"?domain=bad", "?page=-1", "?from=bad", "?from=2026-10-14T00:00:00Z&to=2026-09-01T00:00:00Z"} {
-				if w := request(admin, "GET", "/api/v1/ops/rankings"+query, "", false); w.Code != 400 {
-					t.Fatal("ranking filter", w.Code)
-				}
-			}
-			var snapshotID string
-			if err := store.Pool().QueryRow(t.Context(), `SELECT snapshot_id::text FROM rankings.published_pointers WHERE domain='GAMES' ORDER BY published_at DESC LIMIT 1`).Scan(&snapshotID); err != nil {
-				t.Fatal(err)
-			}
-			if w := request(admin, "GET", "/api/v1/ops/rankings/snapshots/"+snapshotID, "", false); w.Code != 200 || !strings.Contains(w.Body.String(), `"diff"`) {
-				t.Fatal("ranking snapshot detail", w.Code, w.Body.String())
+			if w := request(admin, "GET", path, "", false); w.Code != 200 || !strings.Contains(w.Body.String(), `"slice_count":1`) || !strings.Contains(w.Body.String(), `"domain":"GAMES"`) {
+				t.Fatal("rankings cache status", w.Code, w.Body.String())
 			}
 			for _, user := range []int64{regular, 0} {
 				code := 403
 				if user == 0 {
 					code = 401
 				}
-				if w := request(user, "GET", "/api/v1/ops/rankings", "", false); w.Code != code {
+				if w := request(user, "GET", path, "", false); w.Code != code {
 					t.Fatal("rankings role", w.Code, w.Body.String())
 				}
 			}
-			for _, path := range []string{"/api/v1/ops/rankings/rebuilds", "/api/v1/ops/rankings/snapshots/00000000-0000-4000-8000-000000000001/publish"} {
-				if w := request(admin, "POST", path, `{}`, false); w.Code != 403 {
-					t.Fatal("rankings CSRF", w.Code, w.Body.String())
+			auditCount := func() int {
+				var count int
+				err := store.Pool().QueryRow(t.Context(), `SELECT count(*) FROM ops.audit_log WHERE actor_user_id=$1 AND action='RANKINGS_CACHE_FLUSH'`, admin).Scan(&count)
+				if err != nil {
+					t.Fatal(err)
 				}
-				if w := request(regular, "POST", path, `{}`, true); w.Code != 403 {
-					t.Fatal("rankings write role", w.Code, w.Body.String())
+				return count
+			}
+			before := auditCount()
+			if w := request(admin, "POST", path+"/flush", `{}`, false); w.Code != 403 {
+				t.Fatal("rankings CSRF", w.Code, w.Body.String())
+			}
+			if w := request(regular, "POST", path+"/flush", `{}`, true); w.Code != 403 {
+				t.Fatal("rankings write role", w.Code, w.Body.String())
+			}
+			if w := request(admin, "POST", path+"/flush", `{}`, true); w.Code != 200 || !strings.Contains(w.Body.String(), `"flushed":true`) {
+				t.Fatal("rankings cache flush", w.Code, w.Body.String())
+			}
+			if count := auditCount(); count != before+1 {
+				t.Fatalf("rankings flush audit count = %d, want %d", count, before+1)
+			}
+			if w := request(admin, "GET", path, "", false); w.Code != 200 || !strings.Contains(w.Body.String(), `"slice_count":0`) || !strings.Contains(w.Body.String(), `"slices":[]`) {
+				t.Fatal("empty rankings cache", w.Code, w.Body.String())
+			}
+			for _, route := range []string{"/rebuilds", "/snapshots/00000000-0000-4000-8000-000000000001/publish"} {
+				if w := request(admin, "POST", path+route, `{}`, true); w.Code != 404 {
+					t.Fatal("retired rankings route", w.Code, w.Body.String())
 				}
-			}
-			if w := request(admin, "POST", "/api/v1/ops/rankings/rebuilds", `{"domain":"invalid"}`, true); w.Code != 400 {
-				t.Fatal("rankings invalid rebuild", w.Code, w.Body.String())
-			}
-			if w := request(admin, "POST", "/api/v1/ops/rankings/snapshots/00000000-0000-4000-8000-000000000001/publish", `{}`, true); w.Code != 404 {
-				t.Fatal("rankings missing candidate", w.Code, w.Body.String())
 			}
 		})
 
