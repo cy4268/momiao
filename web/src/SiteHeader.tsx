@@ -84,6 +84,6 @@ function AccountMenu({ client, master: shared }: { client: ApiClient; master?: M
     }, [menu]);
     return <div className="account-wrap" ref={account} onKeyDown={e => { if (e.key === 'Escape' && menu) { setMenu(false); trigger.current?.focus(); } }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false); }}>
         <button ref={trigger} className="account-button" aria-label="账户菜单" aria-expanded={menu} aria-controls="account-menu" onClick={() => setMenu(!menu)}><span className="avatar"><Crest /></span><span>{name}<small>{role(user.role)}</small></span><span aria-hidden="true">⌄</span></button>
-        {menu && <div className="account-menu" id="account-menu"><strong>{name}</strong><Link to="/me">个人中心</Link><Link to="/master-profile">Master 资料</Link><Link to="/rewards">奖励中心</Link>{user.role >= 10 && <Link to="/ops">运营工作台</Link>}{user.role >= 10 && <Link to="/admin/channels">渠道管理</Link>}<button onClick={() => void client.logout().catch(() => {})}>退出登录</button></div>}
+        {menu && <div className="account-menu" id="account-menu"><strong>{name}</strong><Link to="/me">个人中心</Link><Link to="/master-profile">Master 资料</Link><Link to="/rewards">奖励中心</Link><a href="/aistudio/">AI Studio 密钥池</a><a href="https://comfy.momiao.win">ComfyUI 生图工坊</a>{user.role >= 10 && <Link to="/ops">运营工作台</Link>}{user.role >= 10 && <Link to="/admin/channels">渠道管理</Link>}<button onClick={() => void client.logout().catch(() => {})}>退出登录</button></div>}
     </div>;
 }

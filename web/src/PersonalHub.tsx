@@ -27,7 +27,7 @@ export function PersonalHub({ client, user }: { client: ApiClient; user: User })
     return <CommandChamber page="personal"><header className="page-heading"><div><p className="eyebrow">PERSONAL HUB</p><h1>个人中心</h1><p>你的 Master 身份与常用入口。</p></div></header>
         <MasterSummary master={master} />
         <div className="hub-sections"><section className="panel hub-group"><h2>奖励与资产</h2><HubLink to="/rewards" title="每日奖励" detail="查看领取状态，领取每日固定 500 Reserve。" /><HubLink to="/wallet" title="钱包与账本" detail="核对本地资产、兑换与交易回执。" /></section>
-            <section className="panel hub-group"><h2>API 工作空间</h2><HubLink to="/keys" title="管理 API 密钥" detail="为不同应用建立与管理独立连接。" /><HubLink to="/logs" title="个人调用记录" detail="查看模型调用和真实额度消耗。" /><HubLink to="/models" title="浏览可用模型" detail="查看当前账户与分组可用的模型。" /></section>
+            <section className="panel hub-group"><h2>API 工作空间</h2><HubLink to="/keys" title="管理 API 密钥" detail="为不同应用建立与管理独立连接。" /><HubLink to="/logs" title="个人调用记录" detail="查看模型调用和真实额度消耗。" /><HubLink to="/models" title="浏览可用模型" detail="查看当前账户与分组可用的模型。" /><a className="hub-link" href="/aistudio/"><div><strong>AI Studio 密钥池</strong><span>上传或停用个人 Google AI Studio Key，本人优先调用。</span></div></a><a className="hub-link" href="https://comfy.momiao.win"><div><strong>ComfyUI 生图工坊</strong><span>按需唤醒云端 GPU 运行 ComfyUI 生图（白名单开放）。</span></div></a></section>
         </div>
         <section className="panel hub-admin"><div><h2>娱乐时光</h2><p>选一间沙龙，开始一局；结果与流水随时可查。</p></div><Link className="button" to="/entertainment">探索游戏</Link></section>
         {user.role >= 10 && <section className="panel hub-admin"><div><h2>管理入口</h2><p>管理已有模型渠道与连接配置。</p></div><Link className="button" to="/admin/channels">渠道管理</Link></section>}

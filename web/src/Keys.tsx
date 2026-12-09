@@ -16,7 +16,7 @@ export function Keys({client}:{client:ApiClient}) {
  async function toggle(key:Key){if(lock.current)return;lock.current=true;setBusy(true);setError('');try{
   await client.request('/api/token/?status_only=true','PUT',{id:key.id,status:key.status===1?2:1});setNotice(key.status===1?'密钥已停用。':'密钥已启用。');resource.reload();
  }catch(e){setError(errorText(e))}finally{lock.current=false;setBusy(false)}}
- return <ApiWorkbench page="keys"><header className="page-heading"><div><p className="eyebrow">API KEYS</p><h1>密钥管理</h1><p>为不同应用分别配置密钥、用途、额度与到期时间。</p></div><div className="workbench-heading-actions"><button disabled={resource.loading||busy} onClick={resource.reload}>刷新列表</button><button className="primary" onClick={()=>{setNotice('');setDialog({kind:'create'})}}>创建 API 密钥</button></div></header>
+ return <ApiWorkbench page="keys"><header className="page-heading"><div><p className="eyebrow">API KEYS</p><h1>密钥管理</h1><p>为不同应用分别配置密钥、用途、额度与到期时间。</p></div><div className="workbench-heading-actions"><a className="button" href="/aistudio/">AI Studio 密钥池</a><button disabled={resource.loading||busy} onClick={resource.reload}>刷新列表</button><button className="primary" onClick={()=>{setNotice('');setDialog({kind:'create'})}}>创建 API 密钥</button></div></header>
  {modelID&&<section className="api-model-selection"><p>已选择模型：<code>{modelID}</code></p><Link className="text-link" to={catalogSelectionPath(modelID,false)}>继续查看 API 接入设置</Link></section>}
  {notice&&<p className="notice" role="status">{notice}</p>}{error&&<Alert>{error}</Alert>}
  <section className="api-ledger" aria-label="我的密钥"><p className="hint">调用从 Reserve 扣费；密钥额度仅限制该应用的用量，不是独立余额。密钥默认隐藏。</p>
