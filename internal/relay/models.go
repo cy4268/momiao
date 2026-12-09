@@ -11,8 +11,11 @@ import (
 
 func ModelsHandler(store *platform.Store) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if handleRelayPreflight(w, r, "GET, OPTIONS") {
+			return
+		}
 		if r.Method != http.MethodGet {
-			w.Header().Set("Allow", "GET")
+			w.Header().Set("Allow", "GET, OPTIONS")
 			writeError(w, 405, "method not allowed")
 			return
 		}

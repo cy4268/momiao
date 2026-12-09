@@ -9,11 +9,13 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strconv"
 	"time"
 
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/cy4268/momiao/internal/platform"
 	"github.com/google/uuid"
+	"github.com/tidwall/gjson"
 )
 
 const requestTimeout = 330 * time.Second
@@ -24,13 +26,17 @@ const RequestTimeout = requestTimeout
 func Handler(store *platform.Store) http.Handler {
 	client := &http.Client{Timeout: requestTimeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		setRelayCORS(w)
 		format := requestFormat(r.URL.Path)
 		if format == "" {
 			writeError(w, 404, "unknown relay endpoint")
 			return
 		}
+		if handleRelayPreflight(w, r, "POST, OPTIONS") {
+			return
+		}
 		if r.Method != http.MethodPost {
-			w.Header().Set("Allow", "POST")
+			w.Header().Set("Allow", "POST, OPTIONS")
 			writeError(w, 405, "method not allowed")
 			return
 		}
@@ -117,6 +123,7 @@ func Handler(store *platform.Store) http.Handler {
 				fail(&upstreamError{Status: 400, Message: "request conversion or channel configuration failed", Type: "relay_error", Code: http.StatusText(400)})
 				return
 			}
+			attachChannelUserHeader(upstream, channel.Settings, identity.UserID)
 			settlement.ProviderAttempts = attempt
 			response, err := client.Do(upstream)
 			if transportErr, ok := err.(*url.Error); ok {
@@ -188,6 +195,15 @@ func requestFormat(path string) types.RelayFormat {
 		return types.RelayFormatClaude
 	}
 	return ""
+}
+
+func attachChannelUserHeader(req *http.Request, settings json.RawMessage, userID int64) {
+	if req == nil || userID <= 0 {
+		return
+	}
+	if gjson.GetBytes(settings, "pass_user_id").Bool() {
+		req.Header.Set("X-Momiao-User-ID", strconv.FormatInt(userID, 10))
+	}
 }
 
 func admissionError(w http.ResponseWriter, err error) {
