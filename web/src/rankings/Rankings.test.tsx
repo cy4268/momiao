@@ -52,6 +52,10 @@ it('keeps the public live leaderboard, exact values, filters and private own-ran
   expect(fetcher.mock.calls.some(([path])=>path.includes('period=WEEK')&&path.includes('date=2026-09-22'))).toBe(true);
   await act(async()=>{await client.bootstrap()});
   await screen.findByText('第 26 名');
+  expect(screen.getByRole('link',{name:'我的调用记录'})).toHaveAttribute('href','/logs');
+  fireEvent.click(screen.getByRole('button',{name:'统计口径'}));
+  expect(screen.getByRole('dialog',{name:'统计口径'})).toHaveTextContent('统计全部用途 API 密钥进入模型流程并已结束的调用');
+  fireEvent.click(screen.getByRole('button',{name:'关闭对话框'}));
   expect(fetcher.mock.calls.some(([path])=>path.startsWith('/api/v1/rankings/me?'))).toBe(true);
   state='STALE';
   fireEvent.click(screen.getByRole('button',{name:'刷新排行'}));
